@@ -1,0 +1,250 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<!-- Language Selector -->
+<div class="language-selector">
+    <select id="languageSelect" class="language-dropdown">
+        <option value="en">🇬🇧 English</option>
+        <option value="hi">🇮🇳 हिन्दी</option>
+        <option value="te">🇮🇳 తెలుగు</option>
+        <option value="mr">🇮🇳 मराठी</option>
+        <option value="kn">🇮🇳 ಕನ್ನಡ</option>
+    </select>
+</div>
+
+<!-- Chatbot Toggle Button -->
+<button class="chatbot-toggle" id="chatbotToggle" onclick="toggleChatbot()">
+    <span class="chatbot-icon">💬</span>
+    <span class="chatbot-badge" id="chatbotBadge">1</span>
+</button>
+
+<!-- Chatbot Widget -->
+<div class="chatbot-widget" id="chatbotWidget">
+    <div class="chatbot-header">
+        <div class="chatbot-title">
+            <span class="bot-avatar">🤖</span>
+            <div>
+                <h3>StudyMate Assistant</h3>
+                <span class="bot-status">Online</span>
+            </div>
+        </div>
+        <button class="chatbot-close" onclick="toggleChatbot()">✕</button>
+    </div>
+    
+    <div class="chatbot-messages" id="chatbotMessages">
+        <div class="bot-message">
+            <div class="message-avatar">🤖</div>
+            <div class="message-content">
+                <p>Hi! I'm your StudyMate Assistant. 👋</p>
+                <p>I can help you:</p>
+                <ul>
+                    <li>📤 Upload and analyze PDFs</li>
+                    <li>❓ Ask questions about your materials</li>
+                    <li>📝 Generate summaries</li>
+                    <li>🎯 Create quizzes for practice</li>
+                    <li>🌐 Translate content to 5 languages</li>
+                </ul>
+                <p>What would you like to do?</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Suggested Questions -->
+    <div class="suggested-questions" id="suggestedQuestions">
+        <button class="suggestion-chip" onclick="sendSuggestedQuestion('How do I upload a PDF?')">
+            How do I upload a PDF?
+        </button>
+        <button class="suggestion-chip" onclick="sendSuggestedQuestion('What features are available?')">
+            What features are available?
+        </button>
+        <button class="suggestion-chip" onclick="sendSuggestedQuestion('How do I generate a quiz?')">
+            How do I generate a quiz?
+        </button>
+    </div>
+    
+    <div class="chatbot-input-container">
+        <textarea 
+            id="chatbotInput" 
+            class="chatbot-input" 
+            placeholder="Type your message..."
+            rows="1"
+        ></textarea>
+        <button class="chatbot-send" id="chatbotSend" onclick="sendChatMessage()">
+            <span>➤</span>
+        </button>
+    </div>
+</div>
+
+<div class="main-content">
+    <!-- Upload Section -->
+    <div class="card upload-card" id="uploadSection">
+        <div class="card-header">
+            <h2 data-i18n="upload_title">📤 Upload Your Study Materials</h2>
+            <p data-i18n="upload_subtitle">Upload one or more PDF documents to get started</p>
+        </div>
+        <div class="card-body">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📄</div>
+                <p class="upload-text" data-i18n="upload_drag_text">Drag & drop PDF files here or click to browse</p>
+                <input type="file" id="fileInput" multiple accept=".pdf" hidden>
+                <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()" data-i18n="select_files">
+                    Select Files
+                </button>
+            </div>
+            <div id="fileList" class="file-list"></div>
+            <button class="btn btn-success btn-upload" id="uploadBtn" style="display:none;" data-i18n="upload_process">
+                Upload & Process
+            </button>
+        </div>
+    </div>
+
+    <!-- Status Section -->
+    <div class="card status-card" id="statusSection" style="display:none;">
+        <div class="status-content">
+            <div class="spinner"></div>
+            <p id="statusText" data-i18n="processing">Processing PDFs...</p>
+        </div>
+    </div>
+
+    <!-- Feature Selection Section -->
+    <div class="card feature-card" id="featureSection" style="display:none;">
+        <div class="card-header">
+            <h2 data-i18n="choose_feature">🚀 Choose a Feature</h2>
+            <p id="documentsInfo"></p>
+        </div>
+        <div class="card-body">
+            <div class="feature-grid">
+                <div class="feature-item" onclick="showQASection()">
+                    <div class="feature-icon">💬</div>
+                    <h3 data-i18n="ask_questions">Ask Questions</h3>
+                    <p data-i18n="ask_questions_desc">Get instant answers from your study materials</p>
+                </div>
+                <div class="feature-item" onclick="showSummarySection()">
+                    <div class="feature-icon">📝</div>
+                    <h3 data-i18n="summarize_doc">Summarize Document</h3>
+                    <p data-i18n="summarize_doc_desc">Get concise summaries of your PDF content</p>
+                </div>
+                <div class="feature-item" onclick="showQuizSection()">
+                    <div class="feature-icon">🎯</div>
+                    <h3>Generate Quiz</h3>
+                    <p>Test your knowledge with AI-generated quizzes</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- QA Section -->
+    <div class="card qa-card" id="qaSection" style="display:none;">
+        <div class="card-header">
+            <h2 data-i18n="ask_questions">💬 Ask Questions</h2>
+            <button class="btn btn-secondary btn-back" onclick="showFeatureSection()" data-i18n="back_to_features">
+                ← Back to Features
+            </button>
+        </div>
+        <div class="card-body">
+            <!-- Content Suggested Questions -->
+            <div class="content-suggestions" id="contentSuggestions" style="display:none;">
+                <label>💡 Suggested Questions:</label>
+                <div id="suggestedContentQuestions" class="suggestion-chips-container"></div>
+            </div>
+            
+            <div class="question-input-container">
+                <textarea 
+                    id="questionInput" 
+                    class="question-input" 
+                    data-i18n-placeholder="question_placeholder"
+                    placeholder="Type your question here..."
+                    rows="3"
+                ></textarea>
+                <button class="btn btn-primary btn-ask" id="askBtn" data-i18n="ask_question_btn">
+                    Ask Question
+                </button>
+            </div>
+            
+            <div id="conversationArea" class="conversation-area"></div>
+            
+            <button class="btn btn-danger btn-clear" id="clearBtn" data-i18n="clear_session">
+                Clear Session
+            </button>
+        </div>
+    </div>
+
+    <!-- Summary Section -->
+    <div class="card summary-card" id="summarySection" style="display:none;">
+        <div class="card-header">
+            <h2 data-i18n="summary_title">📝 Document Summarizer</h2>
+            <button class="btn btn-secondary btn-back" onclick="showFeatureSection()" data-i18n="back_to_features">
+                ← Back to Features
+            </button>
+        </div>
+        <div class="card-body">
+            <div class="summary-options">
+                <label data-i18n="choose_summary_type">Choose Summary Type:</label>
+                <div class="summary-type-buttons">
+                    <button class="btn btn-option active" data-type="concise" data-i18n="concise">
+                        Concise
+                    </button>
+                    <button class="btn btn-option" data-type="detailed" data-i18n="detailed">
+                        Detailed
+                    </button>
+                    <button class="btn btn-option" data-type="bullet_points" data-i18n="bullet_points">
+                        Bullet Points
+                    </button>
+                </div>
+            </div>
+            
+            <button class="btn btn-primary btn-summarize" id="summarizeBtn" data-i18n="generate_summary">
+                Generate Summary
+            </button>
+            
+            <div id="summaryResult" class="summary-result" style="display:none;">
+                <h3 data-i18n="summary_label">Summary:</h3>
+                <div id="summaryText" class="summary-text"></div>
+            </div>
+            
+            <button class="btn btn-danger btn-clear" onclick="clearSession()" data-i18n="clear_session">
+                Clear Session
+            </button>
+        </div>
+    </div>
+
+    <!-- Quiz Section -->
+    <div class="card quiz-card" id="quizSection" style="display:none;">
+        <div class="card-header">
+            <h2>🎯 Quiz Generator</h2>
+            <button class="btn btn-secondary btn-back" onclick="showFeatureSection()">
+                ← Back to Features
+            </button>
+        </div>
+        <div class="card-body">
+            <div class="quiz-options">
+                <label>Number of Questions:</label>
+                <div class="quiz-count-buttons">
+                    <button class="btn btn-option active" data-count="5">5 Questions</button>
+                    <button class="btn btn-option" data-count="10">10 Questions</button>
+                    <button class="btn btn-option" data-count="15">15 Questions</button>
+                </div>
+            </div>
+            
+            <button class="btn btn-primary" id="generateQuizBtn" onclick="generateQuiz()">
+                Generate Quiz
+            </button>
+            
+            <div id="quizContainer" class="quiz-container" style="display:none;">
+                <div id="quizContent"></div>
+                <div class="quiz-actions">
+                    <button class="btn btn-success" id="submitQuizBtn" onclick="submitQuiz()">
+                        Submit Quiz
+                    </button>
+                </div>
+            </div>
+            
+            <div id="quizResults" class="quiz-results" style="display:none;"></div>
+            
+            <button class="btn btn-danger btn-clear" onclick="clearSession()">
+                Clear Session
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
